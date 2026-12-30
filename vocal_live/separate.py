@@ -76,6 +76,6 @@ def fill(net, weights):
 
 
 def load(path):
-    """Weights file -> a function that finds the voice, on the Mac's GPU if there is one."""
-    device = "mps" if torch.backends.mps.is_available() else "cpu"
+    """Weights file -> a function that finds the voice, on the graphics chip if there is one we can use."""
+    device = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
     return mask_finder(fill(VoiceModel(), load_weights(path)).to(device), device)

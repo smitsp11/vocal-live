@@ -1,8 +1,8 @@
 """Checks for the building blocks, on generated sounds. Run from the repo folder:  python -m pytest -q"""
-import subprocess
 import sys
 from pathlib import Path
 
+import av
 import numpy as np
 import pytest
 from scipy import signal
@@ -27,8 +27,10 @@ def test_wav_round_trip_keeps_both_channels(tmp_path):
 @pytest.mark.parametrize("sr", [44100, 48000])
 def test_reads_m4a_at_its_own_rate(tmp_path, sr):
     files.write_wav(tmp_path / "a.wav", tone(440, sr=sr), sr)
-    subprocess.run(["/usr/bin/afconvert", "-f", "m4af", "-d", "aac", "-b", "192000",
-                    str(tmp_path / "a.wav"), str(tmp_path / "a.m4a")], check=True)
+    with av.open(str(tmp_path / "a.wav")) as wav, av.open(str(tmp_path / "a.m4a"), "w") as m4a:
+        track = m4a.add_stream("aac", rate=sr, layout="stereo", bit_rate=192000)
+        for frame in [*wav.decode(audio=0), None]:                     # None = that was the last one
+            m4a.mux(track.encode(frame))
     y, got = files.read_audio(tmp_path / "a.m4a")
     assert got == sr and y.shape[1] == 2
     assert pitch(middle(y), sr) == pytest.approx(440, abs=0.1)
@@ -38,6 +40,22 @@ def test_mono_file_becomes_two_equal_channels(tmp_path):
     files.write_wav(tmp_path / "m.wav", tone(440)[:, :1], SR)
     y, _ = files.read_audio(tmp_path / "m.wav")
     assert y.shape[1] == 2 and np.array_equal(y[:, 0], y[:, 1])
+
+
+def test_another_sample_rate_is_converted_cleanly(tmp_path):
+    files.write_wav(tmp_path / "a.wav", tone(1000, sr=48000), 48000)
+    y, sr = files.read_audio(tmp_path / "a.wav", 44100)
+    y = middle(y)[:, 0]
+    t = np.arange(len(y)) / sr
+    waves = np.column_stack([np.sin(2 * np.pi * 1000 * t), np.cos(2 * np.pi * 1000 * t)])
+    left_over = y - waves @ np.linalg.lstsq(waves, y, rcond=None)[0]
+    assert sr == 44100 and db(rms(left_over) / rms(y)) < -80
+
+
+def test_surround_sound_is_refused(tmp_path):
+    files.write_wav(tmp_path / "a.wav", np.zeros((SR, 6)), SR)
+    with pytest.raises(files.Problem, match="6 channels"):
+        files.read_audio(tmp_path / "a.wav")
 
 
 def test_unreadable_file_gives_a_clear_error(tmp_path):

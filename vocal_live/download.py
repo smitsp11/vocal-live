@@ -1,6 +1,6 @@
 """Fetch the voice model once, safely.
 
-Uses curl, which every Mac has: it shows progress and can carry on after a dropped connection. The file only gets its
+Uses curl, which comes with macOS, Windows and most Linux systems: it shows progress and can carry on after a dropped connection. The file only gets its
 real name after its checksum matches, so a half or damaged download can never be used by mistake.
 """
 import hashlib
@@ -30,7 +30,9 @@ def fetch(url, sha256, size, dest):
         raise Problem(f"not enough free disk space: the model needs {(size - have) / 1e6:.0f} MB more")
 
     if have < size:
-        done = subprocess.run(["/usr/bin/curl", "--fail", "--location", "--retry", "3", "--progress-bar",
+        if not shutil.which("curl"):
+            raise Problem("the download needs curl. Install it, then run the same command again.")
+        done = subprocess.run(["curl", "--fail", "--location", "--retry", "3", "--progress-bar",
                                "--continue-at", "-", "--output", str(part), url])
         if done.returncode != 0:
             raise Problem("the download stopped. Check your internet, then run the same command again: "

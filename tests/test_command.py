@@ -207,11 +207,12 @@ def test_a_saved_voice_from_another_song_is_neither_used_nor_overwritten(song, o
 
 def test_a_folder_we_cannot_write_to_is_noticed_before_the_slow_part(song, monkeypatch, capsys):
     monkeypatch.setattr(download, "get_model", lambda yes: pytest.fail("started the slow part"))
-    song.parent.chmod(0o500)
-    try:
-        assert "can't save" in refused([song], capsys)
-    finally:
-        song.parent.chmod(0o700)
+    if sys.platform != "win32":                  # Windows doesn't lock folders this way
+        song.parent.chmod(0o500)
+        try:
+            assert "can't save" in refused([song], capsys)
+        finally:
+            song.parent.chmod(0o700)
     (song.parent / "locked.wav").touch(mode=0o400)
     assert "no folder" in refused([song, "--out", song.parent / "missing" / "x.wav"], capsys)
     assert "can't save" in refused([song, "--out", song.parent / "locked.wav"], capsys)
@@ -234,7 +235,7 @@ def test_bad_options_are_refused_and_nothing_is_overwritten(separated, capsys):
                            (["--speed", "nan"], "between 0.5 and 1.5"), (["--music", "nan"], "between 0 and 100"),
                            (["--out", separated.with_name("new.mp3")], ".wav"),
                            (["--out", separated], "overwrite"), (["--out", vocal], "overwrite"),
-                           (["--out", separated.with_name("SONG.wav")], "overwrite"),          # the same file on a Mac
+                           (["--out", separated.with_name("SONG.wav")], "overwrite"),          # the same file on a Mac or Windows
                            (["--out", separated.with_name("song-Vocal.WAV")], "overwrite")]:
         assert words in refused([separated, *options], capsys, code=2)
     assert (separated.read_bytes(), vocal.read_bytes()) == before

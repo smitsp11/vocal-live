@@ -1,6 +1,6 @@
 """Checks for the voice model: downloading it, building it, and running a song through it.
 
-The real weights are never used here. The download is tested against a tiny server on this Mac, and the separation
+The real weights are never used here. The download is tested against a tiny server on this computer, and the separation
 steps with a stand-in for the model.
 """
 import functools
