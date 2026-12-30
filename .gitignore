@@ -1,0 +1,29 @@
+__pycache__/
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+.venv/
+
+# No audio or video is ever committed: songs belong to other people, and test sounds are made in code.
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.aif
+*.aiff
+*.caf
+*.ogg
+*.opus
+*.mp4
+*.mov
+*.webm
+private/
+
+# The voice model is downloaded, never committed.
+*.ckpt
+*.safetensors
+*.pt
+*.pth
+*.part
