@@ -10,7 +10,7 @@ import torch
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 
-from vocal_live import cli, download, files, separate, sound
+from vocal_live import cli, download, files, separate, sound, voice
 from vocal_live.loudness import true_peak
 from sounds import SR, db, fake_voice, noise
 
@@ -38,7 +38,7 @@ def separated(tmp_path):
 def use_stand_in(monkeypatch, keep):
     """Skip the real model: every sound is kept at the level `keep`. Returns a list that grows each time it's loaded."""
     loaded = []
-    monkeypatch.setattr(download, "get_model", lambda yes: Path("unused"))
+    monkeypatch.setattr(voice, "get_model", lambda yes: Path("unused"))
     monkeypatch.setattr(separate, "load", lambda path: loaded.append(path) or (lambda spec: keep * torch.ones_like(spec)))
     return loaded
 
@@ -178,7 +178,7 @@ def test_a_mistake_in_the_code_is_not_dressed_up_as_a_message(separated, monkeyp
 
 
 def test_songs_we_cannot_use_are_refused_before_any_download_question(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(download, "get_model", lambda yes: pytest.fail("asked too early"))
+    monkeypatch.setattr(voice, "get_model", lambda yes: pytest.fail("asked too early"))
     (tmp_path / "bad.mp3").write_text("no")
     files.write_exact(tmp_path / "quiet.wav", silence(2), SR)
     files.write_exact(tmp_path / "blip.wav", fake_voice(0.5), SR)
@@ -206,7 +206,7 @@ def test_a_saved_voice_from_another_song_is_neither_used_nor_overwritten(song, o
 
 
 def test_a_folder_we_cannot_write_to_is_noticed_before_the_slow_part(song, monkeypatch, capsys):
-    monkeypatch.setattr(download, "get_model", lambda yes: pytest.fail("started the slow part"))
+    monkeypatch.setattr(voice, "get_model", lambda yes: pytest.fail("started the slow part"))
     if sys.platform != "win32":                  # Windows doesn't lock folders this way
         song.parent.chmod(0o500)
         try:
