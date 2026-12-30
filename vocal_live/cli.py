@@ -7,6 +7,7 @@ import os
 import sys
 from pathlib import Path
 
+from .bar import Bar
 from .files import Problem, read_audio, write_wav
 from .intro import cut_intro
 from .loudness import loudness
@@ -37,7 +38,7 @@ def read_options(argv):
     args.saved_voice = args.song.with_name(f"{args.song.stem}-vocal.wav")
     if args.out.suffix.lower() != ".wav":
         ap.error("--out has to end in .wav, because that's the kind of file it makes")
-    place = lambda path: str(path.resolve()).lower()           # to a Mac, SONG.wav and song.wav are the same file
+    place = lambda path: str(path.resolve()).lower()           # to a Mac or Windows, SONG.wav and song.wav are the same file
     if place(args.out) in (place(args.song), place(args.saved_voice)):
         ap.error("--out would overwrite the song or its voice; pick another name")
     return ap, args
@@ -68,15 +69,16 @@ def make(args):
     check_we_can_save(args.out)
     if not args.saved_voice.exists():
         check_we_can_save(args.saved_voice)
-    voice = get_voice(song, sr, args.saved_voice, args.yes)
-    band = song - voice                          # everything that isn't the voice
-    if not args.keep_intro:                      # both are cut at the same moment, so they stay lined up
-        band, _ = cut_intro(band, voice, sr)
-        voice, what_happened = cut_intro(voice, voice, sr)
-        print(what_happened)
-
-    y, words = make_live(voice, band, sr, args.speed, args.music)
-    write_wav(args.out, y, sr)
+    with Bar() as bar:
+        voice = get_voice(song, sr, args.saved_voice, args.yes, bar)
+        bar.at(1, "Making it live")
+        band = song - voice                      # everything that isn't the voice
+        if not args.keep_intro:                  # both are cut at the same moment, so they stay lined up
+            band, _ = cut_intro(band, voice, sr)
+            voice, what_happened = cut_intro(voice, voice, sr)
+            bar.say(what_happened)
+        y, words = make_live(voice, band, sr, args.speed, args.music)
+        write_wav(args.out, y, sr)
     print(describe_echoes([at / args.speed for at in words]))
     print(f"Done: {args.out}\n{len(song) / sr:.1f} s -> {len(y) / sr:.1f} s, {loudness(y, sr):.1f} LUFS")
 
@@ -88,8 +90,6 @@ def describe_echoes(times):
 
 
 def main(argv=None):
-    if sys.platform != "darwin":
-        sys.exit("vocal-live only works on a Mac for now: it uses the sound tools built into macOS.")
     ap, args = read_options(argv)
     try:
         make(args)
@@ -98,8 +98,8 @@ def main(argv=None):
     except OSError as problem:                   # disk full, folder locked, and so on
         ap.exit(1, f"\nvocal-live: a file couldn't be read or saved: {problem}\n")
     except RuntimeError as problem:
-        if "out of memory" not in str(problem):
+        if "memory" not in str(problem):
             raise
-        ap.exit(1, "\nvocal-live: this Mac ran out of memory. Close other apps and try again.\n")
+        ap.exit(1, "\nvocal-live: this computer ran out of memory. Close other apps and try again.\n")
     except KeyboardInterrupt:
         ap.exit(130, "\nStopped. Run the same command to try again; a part-finished download is kept.\n")

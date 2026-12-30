@@ -20,4 +20,4 @@ Ju-Chiang Wang, Wei-Tsung Lu and Minz Won, [Mel-Band RoFormer for Music Source S
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Installed alongside it
-[NumPy](https://numpy.org) and [SciPy](https://scipy.org) (BSD-3-Clause) and [PyTorch](https://pytorch.org) (BSD-style).
+[PyAV](https://github.com/PyAV-Org/PyAV) (BSD-3-Clause), [NumPy](https://numpy.org) and [SciPy](https://scipy.org) (BSD-3-Clause) and [PyTorch](https://pytorch.org) (BSD-style).
